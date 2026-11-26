@@ -1,5 +1,12 @@
 # QNAP deployment
 
+> **Where this runs now (2026-11):** a Debian Docker server, no longer the QNAP
+> NAS. Where this document says "NAS" or `qnet`, read *deploy server* and its LAN
+> macvlan; directories, addresses and network names did not change. SSH is on the
+> standard port, docker is `/usr/bin/docker`, and there is no Container Station.
+> QNAP-specific steps and measurements below are history. See
+> `homelab/server/README.md`.
+
 Two services now: CouchDB and the worker. No reverse proxy, no DuckDNS, no
 port-forwarding — the worker only ever polls the Fly relay outbound for
 jobs (see `../relay/`) and posts results back the same way. See
@@ -32,7 +39,7 @@ for the full walkthrough. Short version:
 
 **On `docker`'s path and Compose:** Container Station only puts `docker` on
 `PATH` for interactive logins, not for `ssh host "command"` — every remote
-command needs its absolute path (`/share/CACHEDEV1_DATA/.qpkg/container-station/bin/docker`
+command needs its absolute path (`/usr/bin/docker`
 on this NAS; `./deploy` defaults to it, override with `NAS_DOCKER_BIN` in .deploy.env if
 yours differs). This NAS also has no standalone `docker-compose` binary —
 only `docker compose` (space) as a v2 plugin subcommand, confirmed via

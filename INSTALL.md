@@ -1,5 +1,12 @@
 # Installation
 
+> **Where this runs now (2026-11):** a Debian Docker server, no longer the QNAP
+> NAS. Where this document says "NAS" or `qnet`, read *deploy server* and its LAN
+> macvlan; directories, addresses and network names did not change. SSH is on the
+> standard port, docker is `/usr/bin/docker`, and there is no Container Station.
+> QNAP-specific steps and measurements below are history. See
+> `homelab/server/README.md`.
+
 A step-by-step walkthrough for standing up Tasting Log end to end: verify
 the whole pipeline on your Mac, deploy the relay (PWA + job queue) to
 Fly.io, build the worker image for the QNAP's actual CPU architecture and
@@ -44,8 +51,8 @@ everywhere below:
 
 ```bash
 [admin@nas.local ~]$ which docker
-/share/CACHEDEV1_DATA/.qpkg/container-station/bin/docker
-[admin@nas.local ~]$ /share/CACHEDEV1_DATA/.qpkg/container-station/bin/docker compose version
+/usr/bin/docker
+[admin@nas.local ~]$ /usr/bin/docker compose version
 Docker Compose version v2.29.1-qnap2
 ```
 
@@ -60,8 +67,8 @@ cp deploy.env.example .deploy.env && $EDITOR .deploy.env
 ```ini
 NAS_SSH=admin@nas.local
 NAS_PLATFORM=linux/amd64
-NAS_SSH_PORT=44   # only if your SSH server isn't on the default port 22
-NAS_DOCKER_BIN=/share/CACHEDEV1_DATA/.qpkg/container-station/bin/docker
+NAS_SSH_PORT=22
+NAS_DOCKER_BIN=/usr/bin/docker
 ```
 
 The manual `ssh` commands below reference the same names, so source it in

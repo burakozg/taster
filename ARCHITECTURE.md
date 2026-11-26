@@ -1,5 +1,12 @@
 # Architecture
 
+> **Where this runs now (2026-11):** a Debian Docker server, no longer the QNAP
+> NAS. Where this document says "NAS" or `qnet`, read *deploy server* and its LAN
+> macvlan; directories, addresses and network names did not change. SSH is on the
+> standard port, docker is `/usr/bin/docker`, and there is no Container Station.
+> QNAP-specific steps and measurements below are history. See
+> `homelab/server/README.md`.
+
 This describes the system as it's actually built. For the reasoning behind
 these choices (alternatives considered, tradeoffs, open questions), see
 [`tasting-log-design.md`](./tasting-log-design.md) — that document is the
@@ -588,7 +595,7 @@ See `INSTALL.md` for the full walkthrough.
 Confirmed (not placeholders, but environment-specific facts baked into
 `./deploy`'s defaults, in .deploy.env): `NAS_PLATFORM=linux/amd64` (`uname -m` →
 `x86_64` on `nas.local`); `docker` lives at
-`/share/CACHEDEV1_DATA/.qpkg/container-station/bin/docker` and is only on
+`/usr/bin/docker` and is only on
 `PATH` for interactive logins, not `ssh host "command"` — hence every
 remote invocation in `deploy.sh`/`INSTALL.md` uses that absolute path
 explicitly; there's no standalone `docker-compose` binary, only `docker

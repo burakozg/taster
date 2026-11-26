@@ -1,5 +1,12 @@
 # Tasting Log
 
+> **Where this runs now (2026-11):** a Debian Docker server, no longer the QNAP
+> NAS. Where this document says "NAS" or `qnet`, read *deploy server* and its LAN
+> macvlan; directories, addresses and network names did not change. SSH is on the
+> standard port, docker is `/usr/bin/docker`, and there is no Container Station.
+> QNAP-specific steps and measurements below are history. See
+> `homelab/server/README.md`.
+
 A personal system for logging whisky, cigar, coffee, pipe-tobacco, beer, and
 chocolate tastings with minimal friction, and recalling them naturally — including
 standing in a shop deciding what to buy. Categories are **registry-driven**
