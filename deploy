@@ -133,7 +133,7 @@ do_apply() {
     || die "taster-admin did not become healthy — ssh in and: docker logs taster-admin"
   echo "✓ taster-admin healthy"
   echo
-  echo "done. Admin UI: http://${ADMIN_HOSTNAME:-taster-admin.example.lan}/   Worker logs:"
+  echo "done. Admin UI: https://${ADMIN_HOSTNAME:-taster-admin.example.lan}/   Worker logs:"
   echo "  ssh -p $NAS_SSH_PORT $NAS_SSH \"'$NAS_DOCKER_BIN' logs -f taster-worker\""
 }
 
@@ -165,7 +165,7 @@ do_check() {
   # proves Traefik is routing the hostname AND the gate is in front of it. A 200
   # here would mean the app is reachable without logging in.
   if [ -n "${ADMIN_HOSTNAME:-}" ]; then
-    nas_probe "Admin UI (expects the login redirect)" "http://${ADMIN_HOSTNAME}" "/" "3.."
+    nas_probe "Admin UI (expects the login redirect)" "https://${ADMIN_HOSTNAME}" "/" "3.."
   else
     echo "  (set ADMIN_HOSTNAME in .deploy.env to probe the login gate)"
   fi
