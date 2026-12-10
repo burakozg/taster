@@ -13,6 +13,7 @@ into three ROLES:
              detail reviewer, free-form maintenance plans, lookup answers.
 
 Resolution, most specific first:
+  0. the homelab LLM manager's pick for the role    (see managed_model)
   1. the Admin tab's choice for the role            (relay -> `{role}_model`)
   2. the Admin tab's legacy choice                  (`image_model` / `text_model`)
   3. config.yaml's `{role}_model`
@@ -25,10 +26,12 @@ started it.
 from __future__ import annotations
 
 import logging
+import os
 import time
 from typing import Any
 
 from app.config import Settings
+from app.llm_client import resolve as resolve_llm
 
 logger = logging.getLogger("worker.models")
 
@@ -37,13 +40,58 @@ ROLES_KEYS = tuple(f"{r}_model" for r in ROLES)
 _LEGACY = {"vision": "image_model", "research": "text_model", "reasoning": "text_model"}
 
 
+#: The homelab LLM manager's task name for each role.
+_MANAGER_TASK = {"vision": "photo", "research": "research", "reasoning": "reasoning"}
+_MANAGER_TTL_S = 60.0
+_managed: dict[str, tuple[float, str | None]] = {}
+
+
+def managed_model(role: str) -> str | None:
+    """The model the homelab LLM manager picks for `role`, or None to use this
+    app's own settings.
+
+    Asked at most once a minute per role -- including a failed ask, so an outage
+    costs one short timeout a minute rather than one per job -- and a manager
+    that is down falls back to its last answer on disk (llm_client). A change
+    there therefore applies within a minute, without a restart.
+    """
+    now = time.monotonic()
+    hit = _managed.get(role)
+    if hit and now - hit[0] < _MANAGER_TTL_S:
+        return hit[1]
+    answer = resolve_llm("taster", _MANAGER_TASK[role], os.environ.get("ADMIN_DATA_DIR", "/data"))
+    step = ((answer or {}).get("chain") or [{}])[0]
+    model = step.get("model") if step.get("provider") in ("openrouter", "mistral") else None
+    if model and (not hit or hit[1] != model):
+        logger.info("model for %s from the LLM manager (%s): %s", role, answer["source"], model)
+    _managed[role] = (now, model or None)
+    return model or None
+
+
+def keep_cache_fresh(period_s: float = 30.0) -> None:
+    """Forever: ask the manager for every role, which rewrites the answers on disk.
+
+    Run by taster-admin, the one container here on the network the manager is on.
+    The worker is deliberately isolated (relay and CouchDB only), so it never
+    asks; it reads the answers this loop leaves in the shared data directory.
+    """
+    while True:
+        for role in ROLES:
+            try:
+                managed_model(role)
+            except Exception:  # never let a registry hiccup end the loop
+                logger.exception("LLM manager refresh failed for %s", role)
+        time.sleep(period_s)
+
+
 def model_for_role(settings: Settings, role: str, overrides: dict[str, Any] | None = None) -> str:
     if role not in ROLES:
         raise ValueError(f"unknown model role {role!r}")
     o = overrides or {}
     cfg = settings.models.claude
     return (
-        o.get(f"{role}_model") or o.get(_LEGACY[role])
+        managed_model(role)
+        or o.get(f"{role}_model") or o.get(_LEGACY[role])
         or getattr(cfg, f"{role}_model") or getattr(cfg, _LEGACY[role])
     )
 

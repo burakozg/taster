@@ -468,8 +468,12 @@ def create_app() -> FastAPI:
 
 
 def main() -> None:
+    import threading
+
     import uvicorn
 
+    if os.environ.get("LLM_MANAGER_URL"):
+        threading.Thread(target=model_roles.keep_cache_fresh, daemon=True, name="llm-manager-refresh").start()
     uvicorn.run(create_app(), host="0.0.0.0", port=int(os.environ.get("ADMIN_PORT", "8088")), log_level="warning")
 
 

@@ -236,6 +236,10 @@ services:
       # the port Traefik's service points at.
       - ADMIN_PORT=8088
       - ADMIN_DATA_DIR=/data
+      # The homelab LLM manager picks the vision / research / reasoning models.
+      # Only this container can reach it; it keeps the answers fresh in /data,
+      # which the isolated worker reads (see model_roles.keep_cache_fresh).
+      - LLM_MANAGER_URL=http://llm-manager:8080
     volumes:
       # Undo history (history.jsonl). `./deploy` creates the directory and makes
       # it writable for uid 1000.
