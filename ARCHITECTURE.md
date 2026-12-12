@@ -712,7 +712,7 @@ Work is assigned to a model by **role**, not by one global "text model"
 | `research` | capture extraction + enrichment, fetch-details workers, pairing profiles | many calls, web search + strict JSON, cost matters |
 | `reasoning` | chat, the fetch-details reviewer, Maintain plans, Ask AI answers | few calls, judgement and long context |
 
-Resolution, most specific first: the Admin tab's choice for the role → its legacy
+Resolution, most specific first: the homelab LLM manager's pick (below) → the Admin tab's choice for the role → its legacy
 `image_model`/`text_model` choice → `config.yaml`'s `{role}_model` → its legacy
 `image_model`/`text_model`. All three default to the old pair, so setting nothing
 changes nothing. The relay folds a stored legacy choice into roles when it serves
@@ -720,6 +720,18 @@ settings. One function resolves it for both the worker (choices arrive with each
 job) and taster-admin (it fetches them from the relay's `/worker/settings`, cached
 a minute), so an operation runs on the same model from either front end.
 `effort_research` / `effort_reasoning` set reasoning effort per role.
+
+**The homelab LLM manager outranks all of that.** [`llm-manager`](https://github.com/burakozg/homelab/tree/main/llm-manager) is one registry that maps
+kinds of AI work to models for every app: `taster/photo` → `vision`, `taster/research`
+→ `research`, `taster/reasoning` → `reasoning`. `managed_model()` in `model_roles.py`
+asks it at most once a minute per role, so a change applies without a restart, and
+while it answers **the Admin tab's model choice is ignored** for that role. Manager
+down: its last answer on disk, then the Admin tab / `config.yaml` as above. The
+worker is deliberately isolated (relay and CouchDB only), so it never asks the manager
+itself: `taster-admin`, which is on `homelab-internal`, refreshes the answers in the
+shared data directory every 30 s and the worker reads them there. Needs
+`LLM_MANAGER_URL` on `taster-admin`; without it the whole layer is inert. Jev's
+`matching_model` is not an LLM role and is not managed.
 
 **Jev (pairing matches) has its own choice**, `matching_model` — not an LLM role: Jev
 (TypeSafe) has its own model list and key. The portal's Models tab lists what Jev

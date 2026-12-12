@@ -1163,6 +1163,26 @@ function renderDetailEdit(item) {
   const fields = EDIT_FIELDS[item.type] || EDIT_FIELDS.whisky;
   const getters = {};
 
+  // Category switch, for a record the capture filed under the wrong type. Saving
+  // re-files it; fields the new category lacks are dropped, so reopen it to fill
+  // in the new category's own fields.
+  if (item.type !== "pairing") {
+    const typeLabel = document.createElement("label");
+    typeLabel.className = "admin-label";
+    typeLabel.textContent = "Category";
+    const typeSel = document.createElement("select");
+    for (const [val, txt] of GROUPS) {
+      if (val === "pairing") continue;
+      const opt = document.createElement("option");
+      opt.value = val; opt.textContent = txt;
+      typeSel.appendChild(opt);
+    }
+    typeSel.value = item.type;
+    getters.type = () => typeSel.value;
+    typeLabel.appendChild(typeSel);
+    box.appendChild(typeLabel);
+  }
+
   for (const key of fields) {
     const kind = FIELD_KIND[key] || "text";
     const cur = item[key];
