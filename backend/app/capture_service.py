@@ -744,10 +744,18 @@ async def _deterministic_repeat_check(db: CouchDBClient, note: AnyNote) -> dict[
     dependent on the model remembering to check. See §4.2."""
     import re
 
-    docs = await db.find(
-        {"type": note.item_type(), "name": {"$regex": f"(?i){re.escape(note.name)}"}},
-        limit=5,
-    )
+    # Exact name AND producer. `name` is the expression only ("Lager", "Blue
+    # Series") — a substring match on it alone called Slottskällan's Lager a
+    # repeat of Nils Oscar's God Lager. Case-insensitive, anchored at both ends.
+    selector: dict[str, Any] = {
+        "type": note.item_type(),
+        "name": {"$regex": f"(?i)^{re.escape(note.name.strip())}$"},
+    }
+    producer = (getattr(note, "producer", None) or "").strip()
+    if producer:
+        selector["producer"] = {"$regex": f"(?i)^{re.escape(producer)}$"}
+    docs = await db.find(selector, limit=5)
+    docs = [d for d in docs if d.get("_id") != note.doc_id()]
     if not docs:
         return None
     # Most recent prior tasting by date, excluding the note we're about to write.
