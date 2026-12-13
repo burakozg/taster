@@ -218,10 +218,22 @@ class BaseNote(BaseModel):
         # fail the whole tasting capture.
         if not isinstance(v, list):
             return []
-        return [
-            s for s in v
-            if isinstance(s, dict) and (str(s.get("profile") or "").strip() or s.get("matches"))
-        ]
+        # A model (or a retried enrichment) sometimes repeats the same
+        # suggestion; show each profile once, keeping the first.
+        out, seen = [], set()
+        for s in v:
+            if not (isinstance(s, dict) and (str(s.get("profile") or "").strip() or s.get("matches"))):
+                continue
+            key = (
+                " ".join(str(s.get("profile") or "").lower().split()),
+                tuple(sorted(str(m.get("item") or m.get("name") or "")
+                             for m in (s.get("matches") or []) if isinstance(m, dict))),
+            )
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append(s)
+        return out
 
     @field_validator("cocktail_pairings", mode="before")
     @classmethod
